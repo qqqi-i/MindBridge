@@ -47,7 +47,10 @@ const { active, current, query, draft, matching, listing, listError, openError, 
   })
 
 const humanFor = ref('')
-watch(active, () => { humanFor.value = '' })
+watch(active, id => {
+  humanFor.value = ''
+  if (auth.demo) auth.selected = id
+})
 watch(humanFor, () => { nextTick(fit); bottom(true) })
 
 function logout() {
@@ -100,6 +103,7 @@ onMounted(() => {
   window.addEventListener('resize', syncViewport)
   void reload()
   void loadStatus()
+  if (auth.demo && auth.selected) void open(auth.selected)
 })
 onBeforeUnmount(() => {
   dispose()
@@ -216,9 +220,14 @@ async function copyText(text, index, event) {
         <p v-if="!listing && !listError && !matching.length">{{query.trim()?'没有找到相关对话':'还没有对话记录'}}</p>
       </nav>
       <div class="shore" aria-hidden="true"></div>
-      <div class="identity"><span class="avatar"><Ico name="user"/></span><span class="account">学生 · {{auth.user?.username}}</span><button class="logout" @click="logout">退出登录</button></div>
+      <div class="identity"><span class="avatar"><Ico name="user"/></span><span class="account">学生 · {{auth.user?.username}}</span><button class="logout" @click="logout">{{auth.demo?'清空并退出':'退出登录'}}</button></div>
     </aside>
     <main :inert="mobile && drawer">
+      <div class="demo-toolbar" v-if="auth.demo">
+        <strong>本地模拟</strong>
+        <button @click="router.push('/admin')">{{current?'切换到管理端':'体验人工接手'}}</button>
+        <button @click="logout">清空并退出</button>
+      </div>
       <header class="topbar">
         <button ref="opener" class="square phone" aria-label="打开历史对话" aria-controls="history" :aria-expanded="drawer" @click="openPane"><Ico name="menu"/></button>
         <b :title="current?.title">{{current ? current.title : '心屿'}}</b>
@@ -271,13 +280,14 @@ async function copyText(text, index, event) {
         <HandoffDesk v-if="current?.saved" :key="current.id" :identity="current.id" :auth="auth"
           @state="humanFor = $event ? active : ''" @expired="logout" />
         <form v-if="!active || humanFor!==active" @submit.prevent="send">
-          <textarea ref="editor" aria-label="消息内容" :disabled="loading" placeholder="把想说的话写在这里…" v-model="draft" rows="1" @keydown.enter="enter"></textarea>
+          <textarea ref="editor" aria-label="消息内容" :disabled="loading" :maxlength="auth.demo ? 1200 : undefined" :placeholder="auth.demo ? '用虚构情境试一试…' : '把想说的话写在这里…'" v-model="draft" rows="1" @keydown.enter="enter"></textarea>
           <div class="tools">
             <span class="shortcut">Enter 发送 <em></em> Shift + Enter 换行</span>
             <button class="send" type="submit" :disabled="loading || !draft.trim() || !!current?.waiting || !!current?.failure"><Ico name="plane"/>{{current?.waiting?'回复中':'发送'}}</button>
           </div>
         </form>
-        <p v-if="!active || humanFor!==active" class="tip"><Ico name="shield"/><span>{{ mock ? '当前为模拟回复。' : cloud ? '云端模型会处理对话，仅使用虚构信息。' : 'AI 回复仅供参考。' }}请勿输入真实姓名、学号等个人信息。</span></p>
+        <p v-if="auth.demo" class="tip"><Ico name="shield"/><span>请使用虚构内容。仅在本页模拟，无真人值守，不提供医疗或紧急救助。</span></p>
+        <p v-else-if="!active || humanFor!==active" class="tip"><Ico name="shield"/><span>{{ mock ? '当前为模拟回复。' : cloud ? '云端模型会处理对话，仅使用虚构信息。' : 'AI 回复仅供参考。' }}请勿输入真实姓名、学号等个人信息。</span></p>
       </footer>
     </main>
     <ConversationName ref="nameDialog" :rename="rename" />
@@ -285,3 +295,11 @@ async function copyText(text, index, event) {
 </template>
 
 <style scoped src="../styles/student.css"></style>
+<style scoped>
+.demo-toolbar{display:flex;align-items:center;gap:10px;padding:6px clamp(12px,3vw,42px);background:#eef7f2;color:var(--deep);font-size:14px}
+.demo-toolbar strong{margin-right:auto;white-space:nowrap}
+.demo-toolbar button{font-weight:600;min-height:38px;padding:4px 8px;border-radius:10px}
+.demo-toolbar button:first-of-type{background:#fff;border:1px solid #c8dfd5}
+.demo-toolbar button:hover{background:#d6ece0}
+@media(max-width:385px){.demo-toolbar{gap:4px;font-size:13px;padding-inline:6px}}
+</style>

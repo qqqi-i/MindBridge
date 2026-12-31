@@ -100,7 +100,7 @@ onBeforeUnmount(()=>{ gone=true; ++ticket; clearInterval(timer) })
         <p v-if="info.summary">{{info.summary}}</p>
       </template>
     </template>
-    <p v-if="!admin && working">仅发送给接手人员，约每 6 秒更新。非实时服务，请勿填写个人信息。</p>
+    <p v-if="!admin && working">{{auth?.demo ? '人工留言由你在管理端模拟回复。请只填写虚构内容。' : '仅发送给接手人员，约每 6 秒更新。非实时服务，请勿填写个人信息。'}}</p>
     <template v-if="working || (closed && (admin?info.mine:expanded))">
       <div class="mail" role="log" ref="log">
         <p v-if="!info.messages.length">暂时没有人工留言</p>

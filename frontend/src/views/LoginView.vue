@@ -44,7 +44,7 @@ async function login() {
 
 <template>
   <main class="landing">
-    <section class="island" aria-label="心屿登录">
+    <section class="island" :aria-label="auth.demo ? '心屿在线体验' : '心屿登录'">
       <!-- 整个圆角框共用一张风景图。品牌、文案和登录控件都是独立 HTML 元素。 -->
       <img class="painting" src="/xinyu-monet.png" width="1672" height="941"
         alt="" fetchpriority="high" draggable="false" />
@@ -55,7 +55,14 @@ async function login() {
         <p>在忙碌的校园生活里，<br />这里有一座愿意倾听你的小岛。</p>
       </header>
 
-      <form novalidate aria-labelledby="welcome" @submit.prevent="login"
+      <form v-if="auth.demo" class="demo-form" aria-labelledby="welcome" @submit.prevent="router.push('/student')">
+        <h2 id="welcome">体验心屿</h2>
+        <p class="subtitle">以学生身份开启对话，再切换到管理端，看看一段对话如何转交人工跟进。</p>
+        <button class="xy-action submit" type="submit">开始学生体验</button>
+        <button class="demo-secondary" type="button" @click="router.push('/admin')">体验管理端</button>
+        <p class="demo-note">仅供演示，请使用虚构内容。回复由本地规则模拟，无真人值守，不提供医疗或紧急救助。对话仅保存在当前页面，刷新即清除。</p>
+      </form>
+      <form v-else novalidate aria-labelledby="welcome" @submit.prevent="login"
         @input="error = ''" :aria-busy="loading">
         <h2 id="welcome">欢迎回来</h2>
         <p class="subtitle">登录心屿，继续你的对话。</p>
@@ -311,5 +318,14 @@ input::placeholder { font-size: clamp(14px,1.28cqw,20px); color: #36544d }
   h1 { margin-top: 12px }
   form { padding-block: 20px 203px }
   .subtitle { margin-bottom: 14px }
+}
+.demo-form { align-self:center; padding-top:4cqw }
+.demo-form .subtitle { line-height:1.8; font-size:clamp(16px,1.28cqw,19px) }
+.demo-secondary { width:100%; margin-top:14px; border-radius:12px; border:1px solid var(--sea); background:#f5fff6ae; color:var(--deep); min-height:48px; font-weight:600 }
+.demo-secondary:hover { background:#f4fff9 }
+.demo-note { font-size:14px; line-height:1.8; color:#234940; margin-top:20px; text-wrap:pretty }
+@media(max-width:840px) {
+  .demo-form { padding-top:24px; padding-bottom:clamp(140px,52cqw,235px) }
+  .demo-note { padding:10px 12px; border-radius:12px; background:#f4fff4cb; margin-top:14px }
 }
 </style>
